@@ -403,11 +403,14 @@
     .chord-library-heading h2 { margin: 3px 0 0; }
     .chord-library-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .chord-library-heading-actions a { text-decoration: none; }
-    .chord-original-search { display: grid; gap: 14px; margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-muted); }
+    .chord-original-search { display: grid; gap: 10px; margin-top: 14px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-muted); }
     .chord-original-search p { margin: 0; color: var(--muted); }
-    .chord-original-search form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .chord-browser-controls { display: grid; grid-template-columns: 36px 36px 36px minmax(0, 1fr); gap: 6px; align-items: center; }
+    .chord-browser-controls form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
     .chord-original-search input { height: 42px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--control-bg); color: var(--ink); }
     .chord-original-search a { justify-self: start; text-decoration: none; }
+    .chord-browser-host { height: calc(100vh - 300px); min-height: 420px; margin-top: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .chord-browser-host p { display: grid; place-items: center; height: 100%; margin: 0; color: #555; }
     .chord-library-tools input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--control-bg); color: var(--ink); }
     .chord-library-tools label { display: grid; gap: 3px; color: var(--muted); font-size: 10px; }
     .chord-library-tools select { height: 40px; min-width: 85px; }
@@ -1245,15 +1248,21 @@
               <span class="eyebrow">Kho hợp âm</span>
               <h2 id="chord-library-title">Tìm bài & đổi tông</h2>
             </div>
-            <a class="primary-button" href="https://hopamchuan.com/" target="_blank" rel="noopener noreferrer">Mở Hợp Âm Chuẩn gốc</a>
           </div>
-          <div class="chord-original-search">
-            <p>Thu Studio sử dụng trực tiếp kho và giao diện gốc của Hợp Âm Chuẩn. Nội dung không được sao chép hoặc nhúng từ trang bên trong.</p>
-            <form id="chord-original-form">
-              <input id="chord-original-query" type="search" placeholder="Tên bài hát hoặc nghệ sĩ" aria-label="Từ khóa tìm trên Hợp Âm Chuẩn">
-              <button class="primary-button" type="submit">Tìm trên Hợp Âm Chuẩn</button>
-            </form>
-            <a class="secondary-button" href="https://hopamchuan.com/" target="_blank" rel="noopener noreferrer">Mở trang chủ gốc</a>
+          <div class="chord-original-search" id="chord-original-search">
+            <p id="chord-browser-mode-note">Browser Hợp Âm Chuẩn chạy bên trong Thu Studio.</p>
+            <div class="chord-browser-controls">
+              <button class="secondary-button" id="chord-browser-back" type="button" aria-label="Quay lại">‹</button>
+              <button class="secondary-button" id="chord-browser-forward" type="button" aria-label="Đi tiếp">›</button>
+              <button class="secondary-button" id="chord-browser-reload" type="button" aria-label="Tải lại">↻</button>
+              <form id="chord-original-form">
+                <input id="chord-original-query" type="search" placeholder="Tên bài hát hoặc nghệ sĩ" aria-label="Từ khóa tìm trên Hợp Âm Chuẩn">
+                <button class="primary-button" type="submit">Tìm</button>
+              </form>
+            </div>
+          </div>
+          <div class="chord-browser-host" id="chord-browser-host" aria-label="Cửa sổ trình duyệt Hợp Âm Chuẩn">
+            <p>Trên Electron: Hợp Âm Chuẩn được hiển thị trong cửa sổ app. Trên GitHub Pages: Tìm sẽ chuyển cùng tab vì trang gốc chặn nhúng iframe.</p>
           </div>
         </section>
         <section class="card vocal-card" id="vocal-training-ui" aria-labelledby="vocal-title" hidden>
@@ -2385,6 +2394,8 @@
       let earMicTrail = [];
       let earMicTargetIndex = 0;
       let earMicInTuneSince = 0;
+      let earMicClosePromise = Promise.resolve();
+      const iosMediaPianoNodes = new Set();
       let exerciseClefOverride = null;
       let exerciseTempoOverride = null;
       let noteOSMD = null;
@@ -6279,16 +6290,18 @@
         });
       }
 
-      function ensureAudioContext() {
+      async function ensureAudioContext() {
         const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextConstructor) return Promise.reject(new Error("Trình duyệt này không hỗ trợ phát âm thanh."));
+        if (!AudioContextConstructor) throw new Error("Trình duyệt này không hỗ trợ phát âm thanh.");
         if (typeof earMicActive !== "undefined" && earMicActive) {
           stopEarMic();
           els.earVocalStatus.textContent = "Đã tắt micro để nghe piano bằng đường âm thanh thường.";
+          await earMicClosePromise;
+          await new Promise(function (resolve) { window.setTimeout(resolve, 180); });
         }
         if (!audioContext) audioContext = new AudioContextConstructor();
-        if (audioContext.state === "suspended") return audioContext.resume().then(function () { return audioContext; });
-        return Promise.resolve(audioContext);
+        if (audioContext.state === "suspended") await audioContext.resume();
+        return audioContext;
       }
 
       function getEarVocalTargetMidi() {
@@ -6386,7 +6399,11 @@
         earMicFrame = 0;
         if (earMicStream) earMicStream.getTracks().forEach(function (track) { track.stop(); });
         earMicStream = null;
-        if (earMicContext && earMicContext.state !== "closed") earMicContext.close().catch(function () {});
+        if (earMicContext && earMicContext.state !== "closed") {
+          earMicClosePromise = earMicContext.close().catch(function () {});
+        } else {
+          earMicClosePromise = Promise.resolve();
+        }
         earMicContext = null;
         earMicAnalyser = null;
         earMicTrail = [];
@@ -6534,6 +6551,41 @@
           return { buffer: buffer, rootMidi: sampleMidi };
         } finally {
           if (pianoSampleLoads.get(key) === loading) pianoSampleLoads.delete(key);
+        }
+      }
+
+      function isIOSWebKit() {
+        return /iP(hone|ad|od)/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      }
+
+      async function playIOSMediaPianoTone(midi) {
+        if (typeof earMicActive !== "undefined" && earMicActive) {
+          stopEarMic();
+          await earMicClosePromise;
+          await new Promise(function (resolve) { window.setTimeout(resolve, 180); });
+        }
+        const manifest = await getPianoSampleManifest();
+        const sampleMidi = manifest.notes.reduce(function (closest, note) {
+          return Math.abs(note - midi) < Math.abs(closest - midi) ? note : closest;
+        }, manifest.notes[0]);
+        const url = "./assets/Piano%20Samples/noped/" + encodeURIComponent(manifest.files[String(sampleMidi)]);
+        const media = new Audio(url);
+        media.preload = "auto";
+        media.volume = 1;
+        media.preservesPitch = false;
+        media.playbackRate = Math.pow(2, (midi - sampleMidi) / 12);
+        iosMediaPianoNodes.add(media);
+        const cleanup = function () {
+          iosMediaPianoNodes.delete(media);
+        };
+        media.addEventListener("ended", cleanup, { once: true });
+        media.addEventListener("error", cleanup, { once: true });
+        try {
+          await media.play();
+        } catch (error) {
+          cleanup();
+          throw error;
         }
       }
 
@@ -6716,6 +6768,12 @@
 
       function playSinglePianoTone(midi) {
         const exercise = currentExercise;
+        if (isIOSWebKit()) {
+          return playIOSMediaPianoTone(midi).then(function () {
+            if (exercise !== currentExercise ||
+              (currentExercise && currentExercise.mode === "dictation" && dictationMuted)) return;
+          });
+        }
         return ensureAudioContext().then(async function (context) {
           const sample = await loadPianoSample(context, midi);
           if (exercise !== currentExercise ||
@@ -6733,6 +6791,12 @@
 
       function playFullSheetPianoKey(midi) {
         const session = fullSheetSession;
+        if (isIOSWebKit()) {
+          playIOSMediaPianoTone(midi).catch(function (error) {
+            els.noteReadingToolbarHint.textContent = error.message;
+          });
+          return;
+        }
         ensureAudioContext().then(async function (context) {
           const sample = await loadPianoSample(context, midi);
           if (session !== fullSheetSession || practiceMode !== "note-reading" ||
@@ -6752,6 +6816,9 @@
           return Promise.resolve();
         }
         const midi = isFullSheet ? session.notes[targetIndex].midi : noteReadingMidi(question);
+        if (isIOSWebKit()) {
+          return playIOSMediaPianoTone(midi);
+        }
         return ensureAudioContext().then(async function (context) {
           const sample = await loadPianoSample(context, midi);
           if (practiceMode !== "note-reading" || isFullSheet &&
@@ -8772,10 +8839,21 @@
       });
       els.practiceMode.addEventListener("change", function () {
         practiceMode = els.practiceMode.value;
+        if (practiceMode === "chords" && !isElectronApp) {
+          window.location.assign("https://hopamchuan.com/");
+          return;
+        }
+        if (practiceMode !== "chords" && isElectronApp) {
+          chordBrowserBridge.chordBrowserClose();
+        }
         syncPracticeModePicker();
         round = 1;
         renderStaff();
         window.requestAnimationFrame(function () {
+          if (practiceMode === "chords" && isElectronApp) {
+            syncChordBrowserBounds();
+            openChordBrowser("https://hopamchuan.com/");
+          }
           const earTraining = practiceMode === "ear-training";
           els.exerciseActions.hidden = practiceMode === "rhythm-training" || earTraining;
           els.previewExercise.hidden = earTraining;
@@ -8789,6 +8867,31 @@
       });
       const chordOriginalForm = document.getElementById("chord-original-form");
       const chordOriginalQuery = document.getElementById("chord-original-query");
+      const chordBrowserHost = document.getElementById("chord-browser-host");
+      const chordBrowserBridge = window.ThuStudioBridge;
+      const isElectronApp = Boolean(chordBrowserBridge && chordBrowserBridge.isElectron);
+
+      function syncChordBrowserBounds() {
+        if (!isElectronApp || !chordBrowserHost) return;
+        const rect = chordBrowserHost.getBoundingClientRect();
+        if (rect.width < 1 || rect.height < 1) return;
+        chordBrowserBridge.chordBrowserSetBounds({
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height
+        });
+      }
+
+      function openChordBrowser(url) {
+        if (isElectronApp) {
+          chordBrowserBridge.chordBrowserOpen(url);
+          window.requestAnimationFrame(syncChordBrowserBounds);
+          return;
+        }
+        window.location.href = url;
+      }
+
       if (chordOriginalForm) {
         chordOriginalForm.addEventListener("submit", function (event) {
           event.preventDefault();
@@ -8796,8 +8899,39 @@
           const url = "https://hopamchuan.com/" + (query
             ? "search?q=" + encodeURIComponent(query)
             : "");
-          window.open(url, "_blank", "noopener,noreferrer");
+          openChordBrowser(url);
         });
+      }
+      document.getElementById("chord-browser-back").addEventListener("click", function () {
+        if (isElectronApp) {
+          chordBrowserBridge.chordBrowserBack();
+        } else {
+          history.back();
+        }
+      });
+      document.getElementById("chord-browser-forward").addEventListener("click", function () {
+        if (isElectronApp) {
+          chordBrowserBridge.chordBrowserForward();
+        } else {
+          history.forward();
+        }
+      });
+      document.getElementById("chord-browser-reload").addEventListener("click", function () {
+        if (isElectronApp) {
+          chordBrowserBridge.chordBrowserReload();
+        } else {
+          location.reload();
+        }
+      });
+      window.addEventListener("resize", syncChordBrowserBounds);
+      document.addEventListener("scroll", syncChordBrowserBounds, true);
+      if (isElectronApp) {
+        document.getElementById("chord-browser-mode-note").textContent =
+          "Browser Hợp Âm Chuẩn đang chạy trong cửa sổ Thu Studio.";
+        window.requestAnimationFrame(function () { openChordBrowser("https://hopamchuan.com/"); });
+      } else {
+        document.getElementById("chord-browser-mode-note").textContent =
+          "Phiên bản web chuyển sang Hợp Âm Chuẩn trong cùng tab; Back/Forward/Reload điều khiển trang hiện tại.";
       }
       els.barCount.addEventListener("change", function () {
         round = 1;
