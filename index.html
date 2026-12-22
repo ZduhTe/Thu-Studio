@@ -233,10 +233,10 @@
       opacity: .7; cursor: nwse-resize; touch-action: none; pointer-events: none;
     }
     .floating-piano .piano {
-      position: absolute; inset: 4px 8px 8px; width: auto; height: auto; max-width: none; margin: 0;
+      position: absolute; inset: 0 8px 6px; width: auto; height: auto; max-width: none; margin: 0;
     }
-    .floating-piano .piano-key:not(.black) { height: 100%; min-height: 0; font-size: clamp(7px, 1vw, 10px); }
-    .floating-piano .piano-key.black { height: 62%; }
+    .floating-piano .piano-key:not(.black) { height: 100%; min-height: 0; padding-bottom: 5px; font-size: clamp(8px, 1vw, 11px); }
+    .floating-piano .piano-key.black { height: 62%; width: 1.85%; max-width: 22px; font-size: 0; }
     .answer-area { border-top: 1px solid var(--line); padding-top: 16px; overflow-x: auto; }
     .answer-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
     .answer-grid[hidden], .piano[hidden] { display: none; }
@@ -423,23 +423,25 @@
     .rhythm-input-icons svg { width: 34px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     .rhythm-input-icons svg:nth-child(2) { width: 26px; height: 36px; }
     .rhythm-tap-title { font-size: 21px; font-weight: 750; line-height: 1.15; }
-    .rhythm-tap-hint { color: #fff3d4; font-size: 11px; }
+    .rhythm-tap-hint { color: var(--accent-ink); font-size: 11px; }
     .rhythm-tap-hint kbd { padding: 2px 6px; border: 1px solid #fff8; border-radius: 5px; background: #ffffff24; color: #fff; font: inherit; font-weight: 700; }
     .rhythm-tap-pad {
       position: relative; display: flex; width: 100%; min-height: 68px; align-items: center; justify-content: center;
-      border-radius: 13px; background: #dc9000;
+      border-radius: 13px; background: var(--surface-muted);
     }
-    .rhythm-tap-zone:not(:hover):not(.correct):not(.incorrect) .rhythm-tap-pad { background: #768078; }
+    .rhythm-tap-zone:not(:hover):not(.correct):not(.incorrect) .rhythm-tap-pad { background: var(--surface-muted); }
+    .rhythm-tap-zone:hover .rhythm-tap-pad,
+    .rhythm-tap-zone.active .rhythm-tap-pad { background: color-mix(in srgb, var(--green) 18%, var(--surface-muted)); }
     .rhythm-tap-target {
-      display: block; width: 38px; height: 38px; border: 3px solid #ffe6b4; border-radius: 50%;
+      display: block; width: 38px; height: 38px; border: 3px solid var(--green); border-radius: 50%;
       transition: transform .12s ease, border-color .12s ease;
     }
     .rhythm-tap-target::after {
-      display: block; width: 16px; height: 16px; margin: 8px; border: 2px solid #ffe6b4;
+      display: block; width: 16px; height: 16px; margin: 8px; border: 2px solid var(--green);
       border-radius: 50%; content: "";
     }
     .rhythm-tap-zone.active .rhythm-tap-target { transform: scale(.82); border-color: #fff; }
-    .rhythm-tap-bpm { position: absolute; right: 18px; color: #ffe6b4; font-size: 11px; font-weight: 650; }
+    .rhythm-tap-bpm { position: absolute; right: 18px; color: var(--ink); font-size: 11px; font-weight: 650; }
     @keyframes pianoBlackCorrect {
       25%, 75% { background: #4a9b60; border-color: #61a977; box-shadow: 0 0 0 3px #61a97755; }
     }
@@ -1646,7 +1648,7 @@
           <div class="select-wrap">
             <select id="piano-decay">
               <option value="0.25">0,25 giây</option>
-              <option value="0.5" selected>0,5 giây</option>
+              <option value="0.5">0,5 giây</option>
               <option value="0.75">0,75 giây</option>
               <option value="1">1 giây</option>
               <option value="1.5">1,5 giây</option>
@@ -1654,7 +1656,7 @@
               <option value="3">3 giây</option>
               <option value="4">4 giây</option>
               <option value="8">8 giây</option>
-              <option value="full">Full samples</option>
+              <option value="full" selected>Full samples</option>
             </select>
           </div>
           <p class="setting-hint">Chỉ áp dụng cho piano; Full samples phát hết sample.</p>
@@ -2005,7 +2007,10 @@
         resultAccuracy: document.getElementById("result-accuracy")
       };
       const savedPianoDecay = localStorage.getItem("note-reading-piano-decay");
-      if (Array.from(els.pianoDecay.options).some(function (option) { return option.value === savedPianoDecay; })) {
+      if (savedPianoDecay === "0.5") {
+        els.pianoDecay.value = "full";
+        localStorage.setItem("note-reading-piano-decay", "full");
+      } else if (Array.from(els.pianoDecay.options).some(function (option) { return option.value === savedPianoDecay; })) {
         els.pianoDecay.value = savedPianoDecay;
       }
       els.hideDictationPiano.checked = localStorage.getItem("note-reading-hide-dictation-piano") === "true";
@@ -3635,6 +3640,13 @@
 
       function renderExercisePiano() {
         els.exercisePiano.innerHTML = "";
+        const isEarTrainingGuide = currentExercise && currentExercise.mode === "ear-training";
+        els.exercisePiano.setAttribute("aria-label", isEarTrainingGuide
+          ? "Piano hướng dẫn Thẩm âm. Bấm phím để nghe cao độ; không dùng để quyết định kết quả."
+          : "Bàn phím piano từ C2 đến C6");
+        els.exercisePiano.title = isEarTrainingGuide
+          ? "Piano hướng dẫn: bấm phím để nghe cao độ, không quyết định kết quả"
+          : "";
         const pianoKeys = getPianoKeyPitches();
         pianoKeys.white.forEach(function (entry) {
           const key = document.createElement("button");
@@ -3654,7 +3666,8 @@
           key.dataset.midi = String(entry.midi);
           key.setAttribute("aria-label", entry.pitch.label + " piano key");
           key.title = entry.pitch.label;
-          key.style.left = "calc(" + (entry.position * 100 / pianoKeys.white.length - 1.4) + "%)";
+          const blackKeyOffset = 1.4;
+          key.style.left = "calc(" + (entry.position * 100 / pianoKeys.white.length - blackKeyOffset) + "%)";
           key.addEventListener("click", function () { onExercisePianoKey(entry.midi, key); });
           els.exercisePiano.appendChild(key);
         });
@@ -3756,7 +3769,7 @@
         els.rhythmTimingLegend.hidden = true;
         els.dictationComposer.hidden = mode !== "dictation";
         els.rhythmPracticeControls.hidden = mode !== "rhythm-training";
-        els.exerciseActions.hidden = mode === "rhythm-training";
+        els.exerciseActions.hidden = mode === "rhythm-training" || mode === "ear-training";
         if (mode === "rhythm-training") {
           rhythmPromptVisible = true;
           els.rhythmPracticeHide.textContent = "Ẩn đề";
@@ -3767,7 +3780,7 @@
         } else {
           els.exerciseToolbar.insertBefore(els.playExercise, els.previewExercise);
           els.exerciseToolbar.insertBefore(els.stopExercise, els.dictationMute);
-          els.previewExercise.hidden = false;
+          els.previewExercise.hidden = mode === "ear-training";
         }
         updateDictationMuteControl();
         els.exerciseTargetLabel.hidden = true;
@@ -6104,7 +6117,7 @@
         drawEarVocalLane(detectedMidi);
       }
 
-      function stopEarMic() {
+      function stopEarMic(preserveStatus) {
         earMicActive = false;
         if (earMicFrame) cancelAnimationFrame(earMicFrame);
         earMicFrame = 0;
@@ -6115,7 +6128,7 @@
         earMicAnalyser = null;
         earMicTrail = [];
         els.earVocalMic.textContent = "Bật micro";
-        els.earVocalStatus.textContent = "Micro đang tắt";
+        if (!preserveStatus) els.earVocalStatus.textContent = "Micro đang tắt";
         els.earVocalUser.textContent = "—";
         els.earVocalCents.textContent = "±0¢";
         drawEarVocalLane(null);
@@ -8484,6 +8497,17 @@
         syncPracticeModePicker();
         round = 1;
         renderStaff();
+        window.requestAnimationFrame(function () {
+          const earTraining = practiceMode === "ear-training";
+          els.exerciseActions.hidden = practiceMode === "rhythm-training" || earTraining;
+          els.previewExercise.hidden = earTraining;
+          els.exercisePiano.setAttribute("aria-label", earTraining
+            ? "Piano hướng dẫn Thẩm âm. Bấm phím để nghe cao độ; không dùng để quyết định kết quả."
+            : "Bàn phím piano từ C2 đến C6");
+          els.exercisePiano.title = earTraining
+            ? "Piano hướng dẫn: bấm phím để nghe cao độ, không quyết định kết quả"
+            : "";
+        });
       });
       els.barCount.addEventListener("change", function () {
         round = 1;
@@ -8600,8 +8624,15 @@
           return;
         }
         startEarMic().catch(function (error) {
-          stopEarMic();
-          els.earVocalStatus.textContent = error.message;
+          stopEarMic(true);
+          const message = error && error.name === "NotAllowedError"
+            ? "Micro bị từ chối quyền truy cập. Hãy cho phép micro trong trình duyệt rồi thử lại."
+            : error && error.name === "NotFoundError"
+              ? "Không tìm thấy thiết bị micro. Hãy kết nối micro và thử lại."
+              : error && error.message
+                ? error.message
+                : "Không thể mở micro.";
+          els.earVocalStatus.textContent = message;
         });
       });
       els.previewExercise.addEventListener("click", function () {
