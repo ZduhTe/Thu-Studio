@@ -397,6 +397,48 @@
     .ear-vocal-readout span { display: flex; justify-content: space-between; gap: 5px; color: var(--muted); }
     .ear-vocal-readout strong { color: var(--ink); }
     #ear-vocal-cents { font-size: 12px; text-align: center; }
+    .chord-card { padding: 22px; }
+    .chord-card[hidden] { display: none; }
+    .chord-library-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+    .chord-library-heading h2 { margin: 3px 0 0; }
+    .chord-library-heading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .chord-library-heading-actions a { text-decoration: none; }
+    .chord-original-search { display: grid; gap: 14px; margin-top: 18px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-muted); }
+    .chord-original-search p { margin: 0; color: var(--muted); }
+    .chord-original-search form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .chord-original-search input { height: 42px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--control-bg); color: var(--ink); }
+    .chord-original-search a { justify-self: start; text-decoration: none; }
+    .chord-library-tools input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 10px; background: var(--control-bg); color: var(--ink); }
+    .chord-library-tools label { display: grid; gap: 3px; color: var(--muted); font-size: 10px; }
+    .chord-library-tools select { height: 40px; min-width: 85px; }
+    .chord-library-layout { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: 14px; }
+    .chord-song-list { display: grid; align-content: start; gap: 7px; max-height: 560px; overflow: auto; }
+    .chord-song-button { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-muted); color: var(--ink); cursor: pointer; text-align: left; }
+    .chord-song-button.active { border-color: var(--green); background: var(--green-pale); }
+    .chord-song-button strong, .chord-song-button span { display: block; }
+    .chord-song-button span { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .chord-sheet { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--staff-bg); }
+    .chord-sheet-heading h3 { margin: 0; }
+    .chord-sheet-heading p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    #chord-sheet-content { white-space: pre-wrap; overflow-wrap: anywhere; margin: 16px 0 0; color: var(--ink); font: 14px/1.9 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    #chord-sheet-content .chord-token { color: var(--green); font-weight: 800; }
+    .chord-add-dialog { width: min(620px, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--ink); }
+    .chord-add-dialog::backdrop { background: rgba(5,5,28,.72); }
+    .chord-add-dialog form { display: grid; gap: 10px; }
+    .chord-add-dialog label { display: grid; gap: 4px; font-size: 11px; font-weight: 700; }
+    .chord-add-dialog input, .chord-add-dialog select, .chord-add-dialog textarea { border: 1px solid var(--control-border); border-radius: 8px; background: var(--control-bg); color: var(--ink); }
+    .chord-add-dialog input, .chord-add-dialog select { height: 38px; padding: 0 9px; }
+    .chord-add-dialog textarea { padding: 8px 9px; resize: vertical; }
+    .chord-add-dialog p { margin: 0; color: var(--muted); font-size: 10px; }
+    .chord-add-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    @media (max-width: 700px) {
+      .chord-card { padding: 14px 10px; }
+      .chord-library-heading { align-items: start; }
+      .chord-library-heading h2 { font-size: 20px; }
+      .chord-original-search form { grid-template-columns: 1fr; }
+      .chord-library-layout { grid-template-columns: 1fr; }
+      .chord-song-list { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 220px; }
+    }
     .exercise-piano .piano-key.active { background: #e1efe3; border-color: #7eaa88; }
     .exercise-piano .piano-key.black.active { background: #407251; }
     .exercise-piano .piano-key.correct {
@@ -883,6 +925,9 @@
           <button class="practice-mode-option" type="button" data-practice-mode="vocal-training" aria-pressed="false">
             <strong>Phòng luyện giọng</strong><span>Khám phá quãng giọng và luyện hát với phản hồi cao độ.</span>
           </button>
+          <button class="practice-mode-option" type="button" data-practice-mode="chords" aria-pressed="false">
+            <strong>Kho hợp âm</strong><span>Tìm bài, xem hợp âm và đổi tông.</span>
+          </button>
         </div>
       </div>
       <div class="difficulty-picker" id="difficulty-picker">
@@ -1192,6 +1237,23 @@
               <button class="secondary-button" id="new-exercise" type="button">Câu mới</button>
               <button class="primary-button" id="submit-exercise" type="button">Kiểm tra</button>
             </div>
+          </div>
+        </section>
+        <section class="card chord-card" id="chord-library-ui" aria-labelledby="chord-library-title" hidden>
+          <div class="chord-library-heading">
+            <div>
+              <span class="eyebrow">Kho hợp âm</span>
+              <h2 id="chord-library-title">Tìm bài & đổi tông</h2>
+            </div>
+            <a class="primary-button" href="https://hopamchuan.com/" target="_blank" rel="noopener noreferrer">Mở Hợp Âm Chuẩn gốc</a>
+          </div>
+          <div class="chord-original-search">
+            <p>Thu Studio sử dụng trực tiếp kho và giao diện gốc của Hợp Âm Chuẩn. Nội dung không được sao chép hoặc nhúng từ trang bên trong.</p>
+            <form id="chord-original-form">
+              <input id="chord-original-query" type="search" placeholder="Tên bài hát hoặc nghệ sĩ" aria-label="Từ khóa tìm trên Hợp Âm Chuẩn">
+              <button class="primary-button" type="submit">Tìm trên Hợp Âm Chuẩn</button>
+            </form>
+            <a class="secondary-button" href="https://hopamchuan.com/" target="_blank" rel="noopener noreferrer">Mở trang chủ gốc</a>
           </div>
         </section>
         <section class="card vocal-card" id="vocal-training-ui" aria-labelledby="vocal-title" hidden>
@@ -1545,6 +1607,7 @@
               <option value="rhythm-training">Thẩm tiết tấu · Nghe và gõ nhịp</option>
               <option value="dictation">Ký âm · Nghe và ghi nốt</option>
               <option value="vocal-training">Phòng luyện giọng · Luyện giọng và phát hiện cao độ</option>
+              <option value="chords">Kho hợp âm · Tìm bài và đổi tông</option>
             </select>
           </div>
         </div>
@@ -1791,6 +1854,9 @@
         <button class="app-dock-button" type="button" data-practice-mode="vocal-training" title="Phòng luyện giọng">
           <span class="dock-icon" aria-hidden="true">◉</span><span>Luyện giọng</span>
         </button>
+        <button class="app-dock-button" type="button" data-practice-mode="chords" title="Kho hợp âm">
+          <span class="dock-icon" aria-hidden="true">♯</span><span>Hợp âm</span>
+        </button>
       </nav>
   </div>
 
@@ -1876,6 +1942,23 @@
         multiExercise: document.getElementById("multi-exercise"),
         practiceCard: document.querySelector(".practice-card"),
         vocalTrainingUi: document.getElementById("vocal-training-ui"),
+        chordLibraryUi: document.getElementById("chord-library-ui"),
+        chordSearch: document.getElementById("chord-search"),
+        chordTranspose: document.getElementById("chord-transpose"),
+        chordSongList: document.getElementById("chord-song-list"),
+        chordSheetTitle: document.getElementById("chord-sheet-title"),
+        chordSheetMeta: document.getElementById("chord-sheet-meta"),
+        chordSheetContent: document.getElementById("chord-sheet-content"),
+        chordAddButton: document.getElementById("chord-add-button"),
+        chordImportButton: document.getElementById("chord-import-button"),
+        chordImportFile: document.getElementById("chord-import-file"),
+        chordAddDialog: document.getElementById("chord-add-dialog"),
+        chordAddForm: document.getElementById("chord-add-form"),
+        chordAddCancel: document.getElementById("chord-add-cancel"),
+        chordNewTitle: document.getElementById("chord-new-title"),
+        chordNewAuthor: document.getElementById("chord-new-author"),
+        chordNewKey: document.getElementById("chord-new-key"),
+        chordNewContent: document.getElementById("chord-new-content"),
         practiceMode: document.getElementById("practice-mode"),
         barCount: document.getElementById("bar-count"),
         barCountSetting: document.getElementById("bar-count-setting"),
@@ -2332,6 +2415,24 @@
       let practiceElapsedMs = 0;
       let practiceStartedAt = null;
       let practiceInterval = null;
+      const publicChordSongs = [
+        {
+          id: "twinkle",
+          title: "Twinkle, Twinkle Little Star",
+          author: "Public domain / Traditional",
+          key: "C",
+          content: "[C]Twinkle, twinkle, little [F]star\n[C]How I [G]wonder what you [C]are\n[C]Up above the world so [F]high\n[C]Like a [G]diamond in the [C]sky"
+        },
+        {
+          id: "jingle-bells",
+          title: "Jingle Bells",
+          author: "James Lord Pierpont · Public domain",
+          key: "C",
+          content: "[C]Dashing through the [F]snow\nIn a [C]one-horse open [G]sleigh\n[C]O'er the fields we [F]go\n[C]Laughing all the [G]way"
+        }
+      ];
+      let customChordSongs = [];
+      let selectedChordSongId = "twinkle";
       let pianoSampleManifestPromise = null;
       const pianoSampleCache = new Map();
       const pianoSampleLoads = new Map();
@@ -5900,14 +6001,172 @@
         });
       }
 
+      const chordPitchClasses = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+      const chordPitchIndex = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5,
+        "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
+
+      function loadCustomChordSongs() {
+        try {
+          const saved = JSON.parse(localStorage.getItem("thu-studio-chord-songs") || "[]");
+          customChordSongs = Array.isArray(saved) ? saved.filter(function (song) {
+            return song && song.title && typeof song.content === "string";
+          }) : [];
+        } catch {
+          customChordSongs = [];
+        }
+      }
+
+      function parseChordCsv(text) {
+        const rows = [];
+        let row = [];
+        let field = "";
+        let quoted = false;
+        for (let index = 0; index < text.length; index += 1) {
+          const char = text[index];
+          const next = text[index + 1];
+          if (char === '"' && quoted && next === '"') {
+            field += '"';
+            index += 1;
+          } else if (char === '"') {
+            quoted = !quoted;
+          } else if (char === "," && !quoted) {
+            row.push(field);
+            field = "";
+          } else if ((char === "\n" || char === "\r") && !quoted) {
+            if (char === "\r" && next === "\n") index += 1;
+            row.push(field);
+            if (row.some(function (value) { return value.trim(); })) rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += char;
+          }
+        }
+        row.push(field);
+        if (row.some(function (value) { return value.trim(); })) rows.push(row);
+        if (!rows.length) return [];
+        const headers = rows.shift().map(function (header) { return header.trim().toLowerCase(); });
+        return rows.map(function (values) {
+          const entry = {};
+          headers.forEach(function (header, column) { entry[header] = (values[column] || "").trim(); });
+          return entry;
+        });
+      }
+
+      function normalizeImportedChordSongs(entries) {
+        return entries.map(function (entry, index) {
+          const title = entry.title || entry.name || entry.song || entry.ten || "";
+          const content = entry.content || entry.sheet || entry.chords || entry.lyrics || entry.noidung || "";
+          if (!title || !content) return null;
+          return {
+            id: "import-" + (entry.id || index) + "-" + Date.now(),
+            title: String(title).trim(),
+            author: String(entry.author || entry.composer || entry.source || entry.tacgia || "Nguồn được cấp quyền").trim(),
+            key: String(entry.key || entry.ton || "C").trim(),
+            content: String(content).trim()
+          };
+        }).filter(Boolean);
+      }
+
+      function getChordSongs() {
+        return publicChordSongs.concat(customChordSongs);
+      }
+
+      function transposeChord(chord, semitones) {
+        if (!semitones) return chord;
+        const match = chord.match(/^([A-G][#b]?)(.*)$/);
+        if (!match || chordPitchIndex[match[1]] === undefined) return chord;
+        const transposed = (chordPitchIndex[match[1]] + semitones + 120) % 12;
+        const slash = match[2].match(/\/([A-G][#b]?)(.*)$/);
+        let result = chordPitchClasses[transposed] + match[2];
+        if (slash) {
+          const slashIndex = chordPitchIndex[slash[1]];
+          if (slashIndex !== undefined) {
+            result = chordPitchClasses[transposed] + match[2].replace(
+              "/" + slash[1] + slash[2],
+              "/" + chordPitchClasses[(slashIndex + semitones + 120) % 12] + slash[2]
+            );
+          }
+        }
+        return result;
+      }
+
+      function renderChordLibrary() {
+        if (!els.chordSongList) return;
+        const rawQuery = (els.chordSearch.value || "").trim();
+        const query = rawQuery.toLowerCase();
+        const songs = getChordSongs().filter(function (song) {
+          return !query || (song.title + " " + (song.author || "")).toLowerCase().includes(query);
+        });
+        els.chordSongList.replaceChildren();
+        songs.forEach(function (song) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "chord-song-button" + (song.id === selectedChordSongId ? " active" : "");
+          const title = document.createElement("strong");
+          title.textContent = song.title;
+          const author = document.createElement("span");
+          author.textContent = (song.author || "Nguồn người dùng") + " · " + (song.key || "C");
+          button.append(title, author);
+          button.addEventListener("click", function () {
+            selectedChordSongId = song.id;
+            els.chordTranspose.value = "0";
+            renderChordLibrary();
+            renderChordSheet();
+          });
+          els.chordSongList.appendChild(button);
+        });
+        if (!songs.length) {
+          const empty = document.createElement("p");
+          empty.textContent = "Không tìm thấy bài phù hợp.";
+          els.chordSongList.appendChild(empty);
+        }
+      }
+
+      function renderChordSheet() {
+        if (!els.chordSheetContent) return;
+        const song = getChordSongs().find(function (entry) { return entry.id === selectedChordSongId; }) ||
+          getChordSongs()[0];
+        if (!song) {
+          els.chordSheetTitle.textContent = "Chưa có bài";
+          els.chordSheetMeta.textContent = "";
+          els.chordSheetContent.replaceChildren();
+          return;
+        }
+        selectedChordSongId = song.id;
+        els.chordSheetTitle.textContent = song.title;
+        els.chordSheetMeta.textContent = (song.author || "Nguồn người dùng") + " · Tông gốc " + (song.key || "C");
+        els.chordSheetContent.replaceChildren();
+        const semitones = Number(els.chordTranspose.value) || 0;
+        const parts = song.content.split(/(\[[A-G][#b]?[^\]]*\])/);
+        parts.forEach(function (part) {
+          const match = part.match(/^\[([A-G][#b]?[^\]]*)\]$/);
+          if (match) {
+            const token = document.createElement("span");
+            token.className = "chord-token";
+            token.textContent = transposeChord(match[1], semitones);
+            els.chordSheetContent.appendChild(token);
+          } else {
+            els.chordSheetContent.appendChild(document.createTextNode(part));
+          }
+        });
+      }
+
+      loadCustomChordSongs();
+
       function renderStaff() {
         stopExerciseAudio();
         window.clearTimeout(nextQuestionTimeout);
         nextQuestionTimeout = null;
         answerLocked = false;
         const isVocalTraining = practiceMode === "vocal-training";
-        els.practiceCard.hidden = isVocalTraining;
+        const isChordLibrary = practiceMode === "chords";
+        els.practiceCard.hidden = isVocalTraining || isChordLibrary;
+        els.chordLibraryUi.hidden = !isChordLibrary;
         els.vocalTrainingUi.hidden = !isVocalTraining;
+        if (isChordLibrary) {
+          return;
+        }
         if (isVocalTraining) {
           current = null;
           currentExercise = null;
@@ -6023,6 +6282,10 @@
       function ensureAudioContext() {
         const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextConstructor) return Promise.reject(new Error("Trình duyệt này không hỗ trợ phát âm thanh."));
+        if (typeof earMicActive !== "undefined" && earMicActive) {
+          stopEarMic();
+          els.earVocalStatus.textContent = "Đã tắt micro để nghe piano bằng đường âm thanh thường.";
+        }
         if (!audioContext) audioContext = new AudioContextConstructor();
         if (audioContext.state === "suspended") return audioContext.resume().then(function () { return audioContext; });
         return Promise.resolve(audioContext);
@@ -6156,23 +6419,34 @@
         earMicActive = true;
         earMicTrail = [];
         els.earVocalMic.textContent = "Tắt micro";
-        els.earVocalStatus.textContent = "Micro đang nghe";
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        els.earVocalStatus.textContent = isIOS
+          ? "Micro đang nghe · iPhone có thể dùng đường âm call/receiver; tắt micro trước khi nghe piano."
+          : "Micro đang nghe";
 
         const samples = new Float32Array(earMicAnalyser.fftSize);
         const detector = window.VocalTraining && window.VocalTraining.detectYinPitch;
         const sampleLoop = function () {
           if (!earMicActive || !earMicAnalyser) return;
           earMicAnalyser.getFloatTimeDomainData(samples);
+          let rms = 0;
+          for (let index = 0; index < samples.length; index += 1) rms += samples[index] * samples[index];
+          rms = Math.sqrt(rms / samples.length);
+          const inputLevel = Math.round(Math.min(100, rms * 500));
           let detected = null;
           if (typeof detector === "function") {
             detected = detector(samples, earMicContext.sampleRate);
           }
-          if (detected && detected.frequency && detected.confidence >= 0.7) {
+          if (detected && detected.frequency && detected.confidence >= 0.25) {
             const detectedMidi = 69 + 12 * Math.log2(detected.frequency / 440);
             const targetMidi = getEarVocalTargetMidi();
             const cents = targetMidi === null ? null : Math.round(1200 * Math.log2(detected.frequency / (440 * Math.pow(2, (targetMidi - 69) / 12))));
+            els.earVocalStatus.textContent = "Micro đang nghe · tín hiệu " + inputLevel + "%";
             updateEarVocalReadout(detectedMidi, cents);
           } else {
+            els.earVocalStatus.textContent = inputLevel > 1
+              ? "Micro đang nghe · tín hiệu " + inputLevel + "% · chưa bắt nốt"
+              : "Micro đang nghe · chưa nhận tín hiệu";
             updateEarVocalReadout(NaN, null);
           }
           earMicFrame = requestAnimationFrame(sampleLoop);
@@ -8138,6 +8412,10 @@
         "vocal-training": {
           title: "Phòng luyện giọng",
           description: "Khám phá quãng giọng, luyện cao độ trực tiếp và theo dõi lộ trình cá nhân."
+        },
+        chords: {
+          title: "Kho hợp âm",
+          description: "Dùng trực tiếp kho và giao diện gốc của Hợp Âm Chuẩn."
         }
       };
       function syncPracticeModePicker() {
@@ -8509,6 +8787,18 @@
             : "";
         });
       });
+      const chordOriginalForm = document.getElementById("chord-original-form");
+      const chordOriginalQuery = document.getElementById("chord-original-query");
+      if (chordOriginalForm) {
+        chordOriginalForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          const query = chordOriginalQuery.value.trim();
+          const url = "https://hopamchuan.com/" + (query
+            ? "search?q=" + encodeURIComponent(query)
+            : "");
+          window.open(url, "_blank", "noopener,noreferrer");
+        });
+      }
       els.barCount.addEventListener("change", function () {
         round = 1;
         if (practiceMode === "note-reading" && noteReadingMode === "sight-reading") {
