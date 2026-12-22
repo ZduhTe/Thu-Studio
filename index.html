@@ -236,7 +236,11 @@
       position: absolute; inset: 0 8px 6px; width: auto; height: auto; max-width: none; margin: 0;
     }
     .floating-piano .piano-key:not(.black) { height: 100%; min-height: 0; padding-bottom: 5px; font-size: clamp(8px, 1vw, 11px); }
-    .floating-piano .piano-key.black { height: 62%; width: 1.85%; max-width: 22px; font-size: 0; }
+    .floating-piano .piano-key.black {
+      display: grid; height: 62%; width: 1.85%; max-width: 22px;
+      place-items: end center; padding: 0 0 4px;
+      color: #fff; font-size: clamp(5px, .65vw, 8px); line-height: 1;
+    }
     .answer-area { border-top: 1px solid var(--line); padding-top: 16px; overflow-x: auto; }
     .answer-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
     .answer-grid[hidden], .piano[hidden] { display: none; }
@@ -383,6 +387,12 @@
     .exercise-tap { min-width: 150px; min-height: 45px; font-size: 13px; }
     .exercise-tap.active { filter: brightness(.82); }
     .exercise-piano { width: 760px; max-width: none; height: 140px; margin: 14px auto 0; }
+    .exercise-piano-scroll {
+      width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+    }
+    .exercise-piano-scroll .exercise-piano { width: 760px; min-width: 760px; margin: 14px 0 0; }
+    .multi-exercise { overflow-x: hidden; }
     .exercise-piano[hidden] { display: none; }
     .exercise-piano .piano-key { font-size: 9px; }
     .exercise-piano .piano-key.black { font-size: 0; }
@@ -815,11 +825,21 @@
       .app-bottom-dock, .vocal-bottom-nav {
         bottom: max(5px, env(safe-area-inset-bottom)); width: calc(100vw - 12px);
       }
-      .app-dock-button, .vocal-nav-button { min-height: 50px; padding: 4px 1px; font-size: 8px; }
-      .app-dock-button .dock-icon, .vocal-nav-button span { font-size: 19px; }
+      .app-dock-button, .vocal-nav-button { width:68px; min-height:58px; padding: 4px 1px; font-size:10px; }
+      .app-dock-button .dock-icon, .vocal-nav-button span { font-size:22px; }
       body.vocal-training-active .app-bottom-dock { bottom: calc(61px + env(safe-area-inset-bottom, 0px)); }
       .ear-vocal-layout.mic-active { grid-template-columns: 90px minmax(240px, 1fr); gap: 6px; overflow-x: auto; }
+      .ear-vocal-layout.mic-active { overflow-x: hidden; }
+      .ear-vocal-layout.mic-active .exercise-piano-scroll { min-width: 0; }
       #ear-vocal-canvas { height: 130px; }
+      .practice-card,
+      .multi-exercise,
+      .exercise-staff-wrap,
+      .exercise-staff { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+      .exercise-staff-wrap { overflow: hidden !important; }
+      .exercise-staff svg { width: 100% !important; height: auto !important; }
+      .exercise-heading { gap: 8px; }
+      .exercise-meta { font-size: 9px; }
     }
     @media (orientation: landscape) and (max-height: 600px) {
       .app-shell { padding: 8px 12px 78px; }
@@ -837,8 +857,8 @@
         bottom: max(4px, env(safe-area-inset-bottom)); width: min(620px, calc(100vw - 16px));
         padding: 3px;
       }
-      .app-dock-button, .vocal-nav-button { min-height: 43px; gap: 1px; padding: 3px 1px; font-size: 8px; }
-      .app-dock-button .dock-icon, .vocal-nav-button span { font-size: 17px; }
+      .app-dock-button, .vocal-nav-button { width:68px; min-height:58px; gap:3px; padding:3px 1px; font-size:10px; }
+      .app-dock-button .dock-icon, .vocal-nav-button span { font-size:22px; }
       body.vocal-training-active .app-bottom-dock { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
       .vocal-card { padding-top: 8px; }
       .exercise-screen-header { min-height: 52px; padding-top: 5px; padding-bottom: 5px; }
@@ -851,21 +871,21 @@
     @media (pointer: coarse) {
       .app-bottom-dock, .vocal-bottom-nav {
         opacity: 1 !important;
-        transform: translateX(50%) !important;
+        transform: translateX(-50%) !important;
       }
       .app-bottom-dock > *, .vocal-bottom-nav > * { opacity: 1 !important; }
     }
     @media (max-width: 700px) and (hover: hover) and (pointer: fine) {
       .app-bottom-dock, .vocal-bottom-nav {
         opacity: 1 !important;
-        transform: translateX(50%) !important;
+        transform: translateX(-50%) !important;
       }
       .app-bottom-dock > *, .vocal-bottom-nav > * { opacity: 1 !important; }
     }
     @media (orientation: landscape) and (max-height: 600px) and (hover: hover) and (pointer: fine) {
       .app-bottom-dock, .vocal-bottom-nav {
         opacity: 1 !important;
-        transform: translateX(50%) !important;
+        transform: translateX(-50%) !important;
       }
       .app-bottom-dock > *, .vocal-bottom-nav > * { opacity: 1 !important; }
       .staff-frame { height: 150px !important; min-height: 150px !important; }
@@ -1233,7 +1253,9 @@
                   <strong id="ear-vocal-cents">±0¢</strong>
                 </div>
               </section>
-              <div class="piano exercise-piano" id="exercise-piano" aria-label="Bàn phím piano từ C2 đến C6"></div>
+              <div class="exercise-piano-scroll" id="exercise-piano-scroll">
+                <div class="piano exercise-piano" id="exercise-piano" aria-label="Bàn phím piano từ C2 đến C6"></div>
+              </div>
             </div>
             <div class="exercise-actions">
               <button class="secondary-button" id="clear-exercise" type="button">Xóa câu trả lời</button>
@@ -2396,6 +2418,7 @@
       let earMicInTuneSince = 0;
       let earMicClosePromise = Promise.resolve();
       const iosMediaPianoNodes = new Set();
+      const iosMediaPianoCache = new Map();
       let exerciseClefOverride = null;
       let exerciseTempoOverride = null;
       let noteOSMD = null;
@@ -4001,16 +4024,22 @@
       }
 
       function markExercisePianoKey(midi, mark) {
-        const key = els.exercisePiano.querySelector('[data-midi="' + midi + '"]');
-        if (!key) return;
-        if (mark === "incorrect") key.classList.remove("correct");
-        if (mark === "correct" && key.classList.contains("incorrect")) return;
-        key.classList.add(mark);
+        [els.exercisePiano, els.fullSheetPiano].forEach(function (piano) {
+          if (!piano) return;
+          const key = piano.querySelector('[data-midi="' + midi + '"]');
+          if (!key) return;
+          if (mark === "incorrect") key.classList.remove("correct");
+          if (mark === "correct" && key.classList.contains("incorrect")) return;
+          key.classList.add(mark);
+        });
       }
 
       function renderExercisePianoFeedback() {
-        els.exercisePiano.querySelectorAll(".piano-key").forEach(function (key) {
-          key.classList.remove("correct", "incorrect");
+        [els.exercisePiano, els.fullSheetPiano].forEach(function (piano) {
+          if (!piano) return;
+          piano.querySelectorAll(".piano-key").forEach(function (key) {
+            key.classList.remove("correct", "incorrect");
+          });
         });
         if (!currentExercise || !currentExercise.revealed) return;
         if (currentExercise.mode === "rhythm-training") {
@@ -6422,7 +6451,7 @@
           throw new Error("Bộ phân tích cao độ chưa sẵn sàng. Hãy tải lại trang.");
         }
         earMicStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          audio: true,
           video: false
         });
         const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
@@ -6430,7 +6459,7 @@
         if (earMicContext.state === "suspended") await earMicContext.resume();
         const source = earMicContext.createMediaStreamSource(earMicStream);
         earMicAnalyser = earMicContext.createAnalyser();
-        earMicAnalyser.fftSize = 2048;
+        earMicAnalyser.fftSize = 4096;
         earMicAnalyser.smoothingTimeConstant = 0;
         source.connect(earMicAnalyser);
         earMicActive = true;
@@ -6442,10 +6471,25 @@
           : "Micro đang nghe";
 
         const samples = new Float32Array(earMicAnalyser.fftSize);
+        const byteSamples = new Uint8Array(earMicAnalyser.fftSize);
+        const supportsFloatSamples = typeof earMicAnalyser.getFloatTimeDomainData === "function";
         const detector = window.VocalTraining && window.VocalTraining.detectYinPitch;
         const sampleLoop = function () {
           if (!earMicActive || !earMicAnalyser) return;
-          earMicAnalyser.getFloatTimeDomainData(samples);
+          try {
+            if (supportsFloatSamples) {
+              earMicAnalyser.getFloatTimeDomainData(samples);
+            } else {
+              earMicAnalyser.getByteTimeDomainData(byteSamples);
+              for (let index = 0; index < byteSamples.length; index += 1) {
+                samples[index] = (byteSamples[index] - 128) / 128;
+              }
+            }
+          } catch (error) {
+            stopEarMic(true);
+            els.earVocalStatus.textContent = "Không đọc được dữ liệu micro: " + error.message;
+            return;
+          }
           let rms = 0;
           for (let index = 0; index < samples.length; index += 1) rms += samples[index] * samples[index];
           rms = Math.sqrt(rms / samples.length);
@@ -6563,14 +6607,16 @@
         if (typeof earMicActive !== "undefined" && earMicActive) {
           stopEarMic();
           await earMicClosePromise;
-          await new Promise(function (resolve) { window.setTimeout(resolve, 180); });
+          await new Promise(function (resolve) { window.setTimeout(resolve, 40); });
         }
         const manifest = await getPianoSampleManifest();
         const sampleMidi = manifest.notes.reduce(function (closest, note) {
           return Math.abs(note - midi) < Math.abs(closest - midi) ? note : closest;
         }, manifest.notes[0]);
         const url = "./assets/Piano%20Samples/noped/" + encodeURIComponent(manifest.files[String(sampleMidi)]);
-        const media = new Audio(url);
+        const cachedTemplate = iosMediaPianoCache.get(String(sampleMidi));
+        const media = cachedTemplate ? cachedTemplate.cloneNode(true) : new Audio(url);
+        if (!cachedTemplate) media.src = url;
         media.preload = "auto";
         media.volume = 1;
         media.preservesPitch = false;
@@ -6588,6 +6634,22 @@
           throw error;
         }
       }
+
+      function warmIOSMediaPianoCache() {
+        if (!isIOSWebKit()) return;
+        getPianoSampleManifest().then(function (manifest) {
+          manifest.notes.forEach(function (midi) {
+            if (iosMediaPianoCache.has(String(midi))) return;
+            const media = new Audio("./assets/Piano%20Samples/noped/" +
+              encodeURIComponent(manifest.files[String(midi)]));
+            media.preload = "auto";
+            media.load();
+            iosMediaPianoCache.set(String(midi), media);
+          });
+        }).catch(function () {});
+      }
+
+      window.addEventListener("load", warmIOSMediaPianoCache);
 
       async function loadPianoSamples(context, midis) {
         const samples = Object.create(null);
@@ -6710,6 +6772,19 @@
         return duration;
       }
 
+      let pianoWarmupPromise = null;
+      function warmPianoSamplesForCurrentGesture() {
+        if (pianoWarmupPromise || isIOSWebKit()) return;
+        pianoWarmupPromise = ensureAudioContext().then(function (context) {
+          return loadPianoSamples(context, [48, 53, 60, 64, 67, 72, 76, 79]);
+        }).catch(function () {}).finally(function () {
+          pianoWarmupPromise = null;
+        });
+      }
+      document.addEventListener("pointerdown", function () {
+        warmPianoSamplesForCurrentGesture();
+      }, { passive: true });
+
       function scheduleRhythmSample(context, startAt, sample, trackedNodes) {
         const source = context.createBufferSource();
         const gain = context.createGain();
@@ -6778,7 +6853,7 @@
           const sample = await loadPianoSample(context, midi);
           if (exercise !== currentExercise ||
             (currentExercise && currentExercise.mode === "dictation" && dictationMuted)) return;
-          schedulePianoSample(context, midi, context.currentTime + 0.02, sample, activeExerciseAudioNodes);
+          schedulePianoSample(context, midi, context.currentTime, sample, activeExerciseAudioNodes);
         });
       }
 
@@ -6801,7 +6876,7 @@
           const sample = await loadPianoSample(context, midi);
           if (session !== fullSheetSession || practiceMode !== "note-reading" ||
             (noteReadingMode !== "full-sheet" && noteReadingMode !== "sight-reading")) return;
-          schedulePianoSample(context, midi, context.currentTime + 0.02, sample);
+          schedulePianoSample(context, midi, context.currentTime, sample);
         }).catch(function (error) {
           els.noteReadingToolbarHint.textContent = error.message;
         });
@@ -6824,7 +6899,7 @@
           if (practiceMode !== "note-reading" || isFullSheet &&
             (session !== fullSheetSession || targetIndex !== session.targetIndex) ||
             !isFullSheet && current !== question) return;
-          schedulePianoSample(context, midi, context.currentTime + 0.02, sample);
+          schedulePianoSample(context, midi, context.currentTime, sample);
         });
       }
 
@@ -8457,8 +8532,28 @@
       const practiceModeTrigger = document.getElementById("practice-mode-trigger");
       const practiceModeMenu = document.getElementById("practice-mode-menu");
       const appBottomDock = document.getElementById("app-bottom-dock");
+      const vocalBottomNav = document.querySelector(".vocal-bottom-nav");
       const practiceModeTitle = document.getElementById("current-practice-title");
       const practiceModeDescription = document.getElementById("current-practice-description");
+      const mobileNavigationBars = [appBottomDock, vocalBottomNav].filter(Boolean);
+      const isMobileNavigationViewport = function () {
+        return window.matchMedia("(max-width: 760px)").matches ||
+          window.matchMedia("(pointer: coarse)").matches;
+      };
+      mobileNavigationBars.forEach(function (bar) {
+        bar.addEventListener("pointerdown", function (event) {
+          if (!isMobileNavigationViewport() || document.body.classList.contains("mobile-dock-expanded")) return;
+          event.stopPropagation();
+          document.body.classList.add("mobile-dock-expanded");
+        });
+      });
+      document.addEventListener("pointerdown", function (event) {
+        if (!isMobileNavigationViewport() ||
+          !document.body.classList.contains("mobile-dock-expanded")) return;
+        if (!event.target.closest(".app-bottom-dock, .vocal-bottom-nav")) {
+          document.body.classList.remove("mobile-dock-expanded");
+        }
+      });
       const practiceModePresentation = {
         "note-reading": {
           title: "Đọc nốt nhạc",
@@ -8839,6 +8934,7 @@
       });
       els.practiceMode.addEventListener("change", function () {
         practiceMode = els.practiceMode.value;
+        document.body.classList.remove("mobile-dock-expanded");
         if (practiceMode === "chords" && !isElectronApp) {
           window.location.assign("https://hopamchuan.com/");
           return;
